@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SigmaStore | Professional Edition</title>
+    <style>
+        :root { --razer-green: #44d62c; --dark-bg: #0d0d0d; --card-matte: #161616; --border: #222; --gold: #f1c40f; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--dark-bg); color: white; margin: 0; padding: 0 0 100px 0; direction: rtl; overflow-x: hidden; }
+
+        #auth-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 5000; display: flex; align-items: center; justify-content: center; }
+        .auth-card { background: var(--card-matte); border: 1px solid var(--border); padding: 30px; border-radius: 12px; width: 85%; max-width: 350px; text-align: center; }
+
+        header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: var(--dark-bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 20px; font-weight: bold; color: var(--razer-green); cursor: pointer; }
+        
+        .wallet-bar { background: #080808; display: flex; justify-content: center; gap: 20px; padding: 10px; border-bottom: 1px solid var(--border); font-size: 12px; color: #888; }
+
+        .sidebar { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: #0a0a0a; transition: 0.3s; z-index: 2000; border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+        .sidebar-active { right: 0; }
+        .sidebar-wallet { background: #111; margin: 15px; padding: 15px; border-radius: 10px; border: 1px solid #222; text-align: center; }
+        .gold-btn { background: var(--gold); color: black; border: none; width: 100%; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 13px; }
+
+        #admin-panel { background: #001a00; border: 1px solid var(--razer-green); margin: 10px 15px; padding: 15px; border-radius: 8px; display: none; }
+        .admin-btn { width: 100%; padding: 10px; background: var(--razer-green); border: none; border-radius: 4px; font-weight: bold; cursor: pointer; color: black; font-size: 11px; margin-bottom: 8px; }
+
+        .sidebar-link { display: block; padding: 12px 15px; color: #ccc; text-decoration: none; border-bottom: 1px solid #111; font-size: 14px; cursor: pointer; }
+        .sidebar-footer { margin-top: auto; padding-bottom: 20px; border-top: 1px solid #222; }
+
+        .page { display: none; padding: 15px; max-width: 450px; margin: auto; }
+        .page.active { display: block; }
+        .section-title { font-size: 11px; color: #666; margin: 15px 0 8px 0; font-weight: bold; }
+
+        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .game-card { background: var(--card-matte); border: 1px solid var(--border); border-radius: 8px; height: 100px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; transition: 0.3s; }
+        .game-card b { font-size: 14px; color: white; }
+        .game-card.selected { border-color: var(--razer-green); background: #0f1a0f; box-shadow: 0 0 10px rgba(68, 214, 44, 0.2); }
+
+        .items-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .item-card { background: var(--card-matte); border: 1px solid var(--border); border-radius: 6px; padding: 12px 5px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .item-card.selected { border-color: var(--razer-green); background: #0f1a0f; }
+        .item-card b { display: block; color: #eee; font-size: 13px; margin-bottom: 2px; }
+        .item-card span { color: #666; font-size: 11px; }
+
+        input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: #111; color: white; margin-bottom: 10px; outline: none; box-sizing: border-box; font-size: 13px; }
+        .final-submit { width: 100%; padding: 14px; border: none; border-radius: 6px; background: #222; color: #444; font-size: 14px; font-weight: bold; cursor: not-allowed; margin-top: 10px; }
+        .final-submit.active { background: var(--razer-green); color: black; cursor: pointer; }
+
+        /* زر خصم الجولد الجديد */
+        #gold-discount-btn { display: none; background: #1a1a00; border: 1px solid var(--gold); color: var(--gold); padding: 10px; border-radius: 6px; width: 100%; cursor: pointer; font-weight: bold; font-size: 13px; margin-bottom: 10px; transition: 0.3s; }
+        #gold-discount-btn.applied { background: var(--gold); color: black; }
+
+        .trans-item { background: #111; border: 1px solid #222; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 13px; }
+        .trans-header { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--razer-green); }
+
+        #pay-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; }
+        .modal-content { background: var(--card-matte); border: 1px solid var(--razer-green); border-radius: 12px; padding: 25px; text-align: center; width: 90%; max-width: 350px; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; z-index: 1500; }
+        .copy-btn { background: #333; color: var(--razer-green); border: none; padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-right: 10px; }
+
+        .floating-bot-btn { position: fixed; bottom: 65px; left: 20px; background: #0088cc; color: white; padding: 12px 20px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 14px; z-index: 999; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+<a href="https://t.me/SigmaReferral_bot" target="_blank" class="floating-bot-btn">🤖 بوت الإحالات</a>
+
+<div id="auth-page">
+    <div class="auth-card">
+        <h2 style="color:var(--razer-green); margin-bottom:20px;">Sigma Store</h2>
+        <input type="text" id="reg-name" placeholder="الاسم الكامل" oninput="authValidator()">
+        <input type="text" id="reg-contact" placeholder="رقم الهاتف للتواصل" oninput="authValidator()">
+        <input type="password" id="reg-pass" placeholder="كلمة المرور" oninput="authValidator()">
+        <button id="auth-btn" class="final-submit" onclick="appLogin()" disabled>دخول للمتجر</button>
+    </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+<header>
+    <div class="logo" onclick="showPage('main-page')">SigmaStore</div>
+    <div onclick="toggleMenu()" style="cursor:pointer; font-size:24px;">☰</div>
+</header>
+
+<div class="wallet-bar">
+    <div>Silver: <b id="top-silver" style="color:white">0</b></div>
+    <div>Gold: <b id="top-gold" style="color:var(--gold)">0</b></div>
+</div>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-wallet">
+        <div style="display:flex; justify-content:space-around; margin-bottom:10px;">
+            <div><small style="color:var(--gold)">Gold</small><br><span id="side-gold">0</span></div>
+            <div><small style="color:#888">Silver</small><br><span id="side-silver">0</span></div>
+        </div>
+        <button class="gold-btn" onclick="convertToGold()">تحويل 5000 ➔ 1 Gold</button>
+    </div>
+
+    <div id="admin-panel">
+        <button class="admin-btn" onclick="genCodesToTG()">توليد 25 كود شحن (بوت الأكواد)</button>
+        <button class="admin-btn" style="background:#00bcd4" onclick="createDiscountCode()">إنشاء كود خصم</button>
+    </div>
+
+    <div style="padding: 0 15px;">
+        <input type="text" id="promo-box" placeholder="كود الشحن" oninput="toggleRedeem()">
+        <button id="redeem-btn" class="final-submit" style="margin:0; padding:10px; font-size:12px;" onclick="useCode()" disabled>شحن الرصيد</button>
+    </div>
+
+    <div class="sidebar-footer">
+        <a href="https://wa.me/201004458230" class="sidebar-link" style="color: #25d366;">🟢 الدعم الفني</a>
+        <a class="sidebar-link" onclick="showPage('transactions-page')">📝 سجل المعاملات</a>
+        <a onclick="appLogout()" class="sidebar-link" style="color:#ff4444; border-bottom:none;">🚪 تسجيل الخروج</a>
+    </div>
+</div>
+
+<div id="main-page" class="page active">
+    <div class="section-title">اختر اللعبة</div>
+    <div class="game-grid">
+        <div class="game-card g-item" onclick="pickGame('Free Fire', this)"><b>Free Fire</b></div>
+        <div class="game-card g-item" onclick="pickGame('PUBG Mobile', this)"><b>PUBG Mobile</b></div>
+    </div>
+    
+    <div class="section-title">ID اللاعب</div>
+    <input type="text" id="player-id" placeholder="أدخل أو الصق الـ ID" oninput="formValidator()">
+    
+    <div id="offers-container" style="display:none;">
+        <div class="section-title">العروض المتوفرة</div>
+        <div id="offers-list" class="items-grid"></div>
+    </div>
+
+    <div id="payment-section" style="display:none;">
+        <button id="gold-discount-btn" onclick="toggleGoldDiscount()">استخدام 1 جولد لخصم 50ج 🎁</button>
+
+        <div class="section-title">كود الخصم</div>
+        <input type="text" id="discount-input" placeholder="أدخل كود الخصم" oninput="applyDiscount()">
+
+        <div class="section-title">طريقة الدفع</div>
+        <div class="item-card p-item" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; padding:15px 10px;" onclick="pickPay('Vodafone Cash', this)">
+            <b>Vodafone Cash</b> <span class="v-price-text" style="color:var(--razer-green); font-size:12px;">--</span>
+        </div>
+        <div class="item-card p-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px 10px;" onclick="pickPay('InstaPay', this)">
+            <b>InstaPay</b> <span class="v-price-text" style="color:var(--razer-green); font-size:12px;">--</span>
+        </div>
+        <button id="submit-order" class="final-submit" onclick="showPayModal()" disabled>إرسال طلب الشحن</button>
+    </div>
+</div>
+
+<div id="transactions-page" class="page">
+    <div class="section-title">سجل المعاملات (تحديث تلقائي بعد 5 دقائق)</div>
+    <div id="trans-list"></div>
+</div>
+
+<div id="pay-modal">
+    <div class="modal-content">
+        <h3>تأكيد الدفع</h3>
+        <p id="modal-final-price" style="color:var(--gold); font-weight:bold;"></p>
+        <div style="background:#000; padding:12px; margin:15px 0; border-radius:8px; border:1px solid #222; display: flex; align-items: center; justify-content: center;">
+            <span id="modal-target" style="color:var(--razer-green); font-weight:bold; font-size:18px;"></span>
+            <button class="copy-btn" onclick="copyNumber()">نسخ 📋</button>
+        </div>
+        <input type="number" id="sender-num" placeholder="رقم المحفظة المحول منها">
+        <button class="final-submit active" onclick="sendOrderToTG()">تأكيد الإرسال</button>
+        <p onclick="closeModal()" style="margin-top:15px; cursor:pointer; color:#555; font-size:12px;">إلغاء</p>
+    </div>
+</div>
+
+<script>
+    const BOT_REF = { token: "7656031638:AAEkS0HY3pvUHlleH_rVZn7-y89qwZ0AR0E", chat_id: "5857944144" };
+    const BOT_COD = { token: "8606430703:AAFiUP3j5vIbEnVVSyEKcyfeWQgfmB4GMHs", chat_id: "5857944144" };
+    const BOT_SHP = { token: "8473986093:AAHHD3TZ5YxSjpVy2B7J_tfzqcLHnwz4IfM", chat_id: "5857944144" };
+    const ADMIN_PASS = "Pc@6sNU_Wssx8#*";
+
+    let activeCodes = JSON.parse(localStorage.getItem('sg_codes')) || {};
+    let discountCodes = JSON.parse(localStorage.getItem('sg_promo')) || {};
+    let silver = parseInt(localStorage.getItem('sg_s') || '0');
+    let gold = parseInt(localStorage.getItem('sg_g') || '0');
+    let transactions = JSON.parse(localStorage.getItem('sg_trans') || '[]');
+    let currentOrder = { game: "", pkg: null, pay: "", finalPrice: 0, isGoldUsed: false };
+
+    function processAutoStatus() {
+        let changed = false;
+        const now = Date.now();
+        transactions.forEach(t => {
+            if (t.status === 'قيد المراجعة ⏳' && (now - t.timestamp) > 300000) {
+                t.status = 'تم الشحن ✅';
+                changed = true;
+            }
+        });
+        if (changed) {
+            localStorage.setItem('sg_trans', JSON.stringify(transactions));
+            if (document.getElementById('transactions-page').classList.contains('active')) renderTransactions();
+        }
+    }
+
+    function authValidator() {
+        const n = document.getElementById('reg-name').value, c = document.getElementById('reg-contact').value, p = document.getElementById('reg-pass').value;
+        const btn = document.getElementById('auth-btn');
+        if(n.length > 2 && c.length > 5 && p.length > 3) { btn.disabled = false; btn.classList.add('active'); }
+        else { btn.disabled = true; btn.classList.remove('active'); }
+    }
+
+    async function appLogin() {
+        const n = document.getElementById('reg-name').value, contact = document.getElementById('reg-contact').value, p = document.getElementById('reg-pass').value;
+        localStorage.setItem('is_auth', 'true'); localStorage.setItem('u_name', n); localStorage.setItem('u_phone', contact);
+        if(p === ADMIN_PASS) localStorage.setItem('u_admin', 'true');
+        const msg = `👤 سجل عميل:\nالاسم: ${n}\nالهاتف: ${contact}`;
+        await fetch(`https://api.telegram.org/bot${BOT_REF.token}/sendMessage?chat_id=${BOT_REF.chat_id}&text=${encodeURIComponent(msg)}`);
+        location.reload();
+    }
+
+    if(localStorage.getItem('is_auth')) document.getElementById('auth-page').style.display = 'none';
+    if(localStorage.getItem('u_admin') === 'true') document.getElementById('admin-panel').style.display = 'block';
+
+    function showPage(p) {
+        document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+        document.getElementById(p).classList.add('active');
+        processAutoStatus();
+        if(p === 'transactions-page') renderTransactions();
+        toggleMenu();
+    }
+
+    function renderTransactions() {
+        const list = document.getElementById('trans-list');
+        list.innerHTML = transactions.length ? transactions.map(t => `
+            <div class="trans-item">
+                <div class="trans-header"><span>${t.game}</span> <span>${t.status}</span></div>
+                <div>${t.pkg} - ID: ${t.id}</div>
+                <div style="font-size:10px; color:#444; margin-top:5px;">${t.date}</div>
+            </div>
+        `).join('') : '<div style="text-align:center; color:#555; margin-top:20px;">لا يوجد سجل</div>';
+    }
+
+    function pickGame(game, el) {
+        currentOrder.game = game;
+        document.querySelectorAll('.g-item').forEach(i => i.classList.remove('selected')); el.classList.add('selected');
+        document.getElementById('offers-container').style.display = 'block';
+        let offers = [];
+        if(game === 'Free Fire') {
+            offers = [{n:'110 💎', p:60}, {n:'220 💎', p:115}, {n:'340 💎', p:170}, {n:'450 💎', p:225}, {n:'580 💎', p:280}, {n:'800 💎', p:390}, {n:'1030 💎', p:490}, {n:'1188 💎', p:540}, {n:'2000 💎', p:920}, {n:'3000 💎', p:1380}, {n:'عضوية أسبوعية', p:135}, {n:'عضوية شهرية', p:550}];
+        } else {
+            offers = [{n:'60 UC', p:50}, {n:'120 UC', p:100}, {n:'325 UC', p:235}, {n:'660 UC', p:470}, {n:'1200 UC', p:940}, {n:'1800 UC', p:1150}, {n:'3600 UC', p:2300}, {n:'3850 UC', p:2450}, {n:'حزمة الشراء الأول', p:50}, {n:'حزمة الأسلحة', p:140}, {n:'حزمة القنبلة الخرافية', p:230}, {n:'برايم شهر', p:50}, {n:'برايم بلس شهر', p:470}];
+        }
+        document.getElementById('offers-list').innerHTML = offers.map(o => `<div class="item-card o-item" onclick="setOffer('${o.n}', ${o.p}, this)"><b>${o.n}</b><span>EGP ${o.p}</span></div>`).join('');
+    }
+
+    function setOffer(n, p, el) {
+        currentOrder.pkg = {n, p}; 
+        currentOrder.isGoldUsed = false;
+        document.getElementById('gold-discount-btn').classList.remove('applied');
+        document.getElementById('gold-discount-btn').innerText = "استخدام 1 جولد لخصم 50ج 🎁";
+        document.querySelectorAll('.o-item').forEach(i => i.classList.remove('selected')); el.classList.add('selected');
+        document.getElementById('payment-section').style.display = 'block';
+        // إظهار الزرار فقط لو فيه جولد
+        document.getElementById('gold-discount-btn').style.display = (gold > 0) ? 'block' : 'none';
+        applyDiscount(); formValidator();
+    }
+
+    function toggleGoldDiscount() {
+        currentOrder.isGoldUsed = !currentOrder.isGoldUsed;
+        const btn = document.getElementById('gold-discount-btn');
+        if(currentOrder.isGoldUsed) { btn.classList.add('applied'); btn.innerText = "✅ تم تطبيق خصم الجولد (-50ج)"; }
+        else { btn.classList.remove('applied'); btn.innerText = "استخدام 1 جولد لخصم 50ج 🎁"; }
+        applyDiscount();
+    }
+
+    function applyDiscount() {
+        const code = document.getElementById('discount-input').value.trim().toUpperCase();
+        let basePrice = currentOrder.pkg ? currentOrder.pkg.p : 0;
+        let final = discountCodes[code] ? basePrice * 0.9 : basePrice;
+        if(currentOrder.isGoldUsed) final = Math.max(0, final - 50);
+        currentOrder.finalPrice = final;
+        document.querySelectorAll('.v-price-text').forEach(s => s.innerText = "EGP " + currentOrder.finalPrice.toFixed(2));
+    }
+
+    async function sendOrderToTG() {
+        const pendingCount = transactions.filter(t => t.status === 'قيد المراجعة ⏳').length;
+        if (pendingCount >= 3) { alert("⚠️ لا يمكنك إرسال طلب جديد. لديك 3 عمليات قيد المراجعة بالفعل!"); closeModal(); return; }
+
+        // خصم الجولد فعلياً لو تم استخدامه
+        if(currentOrder.isGoldUsed) { gold -= 1; updateWallet(); }
+
+        const sender = document.getElementById('sender-num').value, pid = document.getElementById('player-id').value;
+        const timestamp = Date.now();
+        const msg = `🛒 طلب شحن جديد:\nالعميل: ${localStorage.getItem('u_name')}\nاللعبة: ${currentOrder.game}\nالطلب: ${currentOrder.pkg.n}\nID: ${pid}\nرقم المحول: ${sender}\nالمبلغ: ${currentOrder.finalPrice}\nاستخدام جولد: ${currentOrder.isGoldUsed ? 'نعم' : 'لا'}`;
+        
+        transactions.unshift({ game: currentOrder.game, pkg: currentOrder.pkg.n, id: pid, status: 'قيد المراجعة ⏳', date: new Date().toLocaleString('ar-EG'), timestamp: timestamp });
+        localStorage.setItem('sg_trans', JSON.stringify(transactions.slice(0, 15)));
+        await fetch(`https://api.telegram.org/bot${BOT_SHP.token}/sendMessage?chat_id=${BOT_SHP.chat_id}&text=${encodeURIComponent(msg)}`);
+        alert("تم إرسال طلبك بنجاح!");
+        location.reload();
+    }
+
+    function updateWallet() {
+        document.getElementById('top-silver').innerText = silver; document.getElementById('side-silver').innerText = silver;
+        document.getElementById('top-gold').innerText = gold; document.getElementById('side-gold').innerText = gold;
+        localStorage.setItem('sg_s', silver); localStorage.setItem('sg_g', gold);
+    }
+
+    function useCode() {
+        const v = document.getElementById('promo-box').value.trim().toUpperCase();
+        if(activeCodes[v]) { silver += activeCodes[v]; delete activeCodes[v]; localStorage.setItem('sg_codes', JSON.stringify(activeCodes)); updateWallet(); alert("تم الشحن!"); location.reload(); }
+        else alert("كود خطأ");
+    }
+
+    async function genCodesToTG() {
+        let codes = [];
+        for(let i=0; i<25; i++){
+            let c = "SIGMA-" + Math.random().toString(36).substr(2,8).toUpperCase();
+            activeCodes[c] = 5000; codes.push(c);
+        }
+        localStorage.setItem('sg_codes', JSON.stringify(activeCodes));
+        await fetch(`https://api.telegram.org/bot${BOT_COD.token}/sendMessage?chat_id=${BOT_COD.chat_id}&text=${encodeURIComponent("📋 أكواد Sigma:\n\n" + codes.join("\n"))}`);
+        alert("تم الإرسال لبوت الأكواد!");
+    }
+
+    function convertToGold() { if(silver >= 5000) { silver -= 5000; gold += 1; updateWallet(); } }
+    function pickPay(pay, el) { currentOrder.pay = pay; document.querySelectorAll('.p-item').forEach(i => i.classList.remove('selected')); el.classList.add('selected'); formValidator(); }
+    function showPayModal() { document.getElementById('pay-modal').style.display = 'flex'; document.getElementById('modal-final-price').innerText = "المبلغ: " + currentOrder.finalPrice + " EGP"; document.getElementById('modal-target').innerText = currentOrder.pay === 'InstaPay' ? "01004458230" : "01507323952"; }
+    function closeModal() { document.getElementById('pay-modal').style.display = 'none'; }
+    function copyNumber() { navigator.clipboard.writeText(document.getElementById('modal-target').innerText); alert("تم النسخ!"); }
+    function toggleMenu() { document.getElementById('sidebar').classList.toggle('sidebar-active'); document.getElementById('overlay').style.display = (document.getElementById('overlay').style.display === 'block') ? 'none' : 'block'; }
+    function toggleRedeem() { document.getElementById('redeem-btn').disabled = !document.getElementById('promo-box').value; }
+    function formValidator() { const btn = document.getElementById('submit-order'); if(currentOrder.pkg && currentOrder.pay && document.getElementById('player-id').value.length > 4) { btn.disabled = false; btn.classList.add('active'); } }
+    function createDiscountCode() { const c = prompt("الكود:"); if(c) { discountCodes[c.toUpperCase()] = 10; localStorage.setItem('sg_promo', JSON.stringify(discountCodes)); } }
+    function appLogout() { localStorage.clear(); location.reload(); }
+
+    updateWallet();
+    processAutoStatus();
+    setInterval(processAutoStatus, 60000); 
+</script>
+</body>
+</html>
